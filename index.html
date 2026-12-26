@@ -1,0 +1,2196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Собачка и Тайная Поляна — Мини-RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-outer: #dfeed2;
+      --card-bg: #fffdf5;
+      --accent: #ff9f43;
+      --accent-dark: #d97719;
+      --green-dark: #356630;
+      --text-main: #3b3024;
+      --text-soft: #6e5e4e;
+      --border-warm: #e6d5b8;
+      --shadow-soft: 0 16px 40px rgba(45, 85, 38, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 12% 18%, #f6fde7 0%, transparent 45%),
+        radial-gradient(circle at 88% 82%, #cde8b4 0%, transparent 50%),
+        var(--bg-outer);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .game-shell {
+      width: min(98vw, 1080px);
+      height: min(97vh, 760px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      background: var(--card-bg);
+      border: 3px solid var(--border-warm);
+      border-radius: 26px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    /* Top HUD */
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 2px 4px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #f4efe3;
+      border: 2px solid var(--border-warm);
+      color: var(--text-main);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .pill.bump {
+      transform: scale(1.14);
+    }
+
+    .bone-pill {
+      background: #fff3d6;
+      border-color: #f0cf84;
+      color: #784b14;
+    }
+
+    .inv-pill {
+      background: #f0f7e9;
+      border-color: #c8deb2;
+      gap: 10px;
+      padding: 4px 12px;
+    }
+
+    .inv-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #3f5932;
+    }
+
+    .inv-item.dim {
+      opacity: 0.42;
+    }
+
+    .stamina-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #edf5e4;
+      border: 2px solid #c4dca9;
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .stamina-bar {
+      width: 68px;
+      height: 10px;
+      background: #d3e3c2;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .stamina-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #63c15b, #a8e05f);
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .stamina-fill.low {
+      background: linear-gradient(90deg, #f27457, #ffae52);
+    }
+
+    .btn {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.86rem;
+      color: var(--text-main);
+      background: #fff;
+      border: 2px solid var(--border-warm);
+      border-radius: 999px;
+      padding: 5px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 0 #dfd0b5;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+    }
+
+    .btn:hover { background: #fff8ea; }
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #dfd0b5;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #ffb45c 0%, #ff9130 100%);
+      color: #fff;
+      border-color: #d97719;
+      box-shadow: 0 4px 0 #bd620d;
+      padding: 10px 22px;
+      font-size: 1rem;
+    }
+
+    .btn-primary:hover { background: linear-gradient(180deg, #ffbe70 0%, #ff9b42 100%); }
+    .btn-primary:active { box-shadow: 0 2px 0 #bd620d; }
+
+    /* Stage / Canvas */
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 280px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 3px solid #c3dca8;
+      background: #96cf6c;
+      box-shadow: inset 0 0 24px rgba(40, 75, 25, 0.18);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Cozy Zone Toast */
+    .zone-badge {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(255, 253, 245, 0.88);
+      border: 2px solid #e2cfa8;
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-weight: 900;
+      font-size: 0.86rem;
+      color: var(--green-dark);
+      box-shadow: 0 4px 12px rgba(45, 65, 30, 0.14);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 10;
+    }
+
+    .zone-badge.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Dialogue Box */
+    .dialogue-box {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%) translateY(20px);
+      width: min(94%, 700px);
+      background: rgba(255, 253, 244, 0.97);
+      border: 3px solid #d9be93;
+      border-radius: 20px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 12px 32px rgba(45, 35, 25, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 25;
+      cursor: pointer;
+    }
+
+    .dialogue-box.open {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .dialogue-avatar {
+      flex: 0 0 54px;
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: #fff3d6;
+      border: 2px solid #ecd199;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+    }
+
+    .dialogue-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .dialogue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+
+    .dialogue-name {
+      font-weight: 900;
+      font-size: 0.96rem;
+      color: var(--accent-dark);
+    }
+
+    .dialogue-hint {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--text-soft);
+      background: #f2ead8;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .dialogue-text {
+      font-size: 0.98rem;
+      line-height: 1.38;
+      font-weight: 700;
+      color: var(--text-main);
+      min-height: 1.4em;
+    }
+
+    /* Notification Toast (bottom-left/top-right) */
+    .toast {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(255, 250, 235, 0.95);
+      border: 2px solid #ecc676;
+      border-radius: 14px;
+      padding: 7px 14px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: #6b4310;
+      box-shadow: 0 6px 18px rgba(45, 35, 20, 0.18);
+      transform: translateY(-10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 22;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Victory Overlay */
+    .victory-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(40, 62, 34, 0.34);
+      backdrop-filter: blur(2.5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      z-index: 40;
+    }
+
+    .victory-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .victory-card {
+      background: #fffdf4;
+      border: 4px solid #f0c978;
+      border-radius: 26px;
+      padding: 24px 28px;
+      text-align: center;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 20px 44px rgba(30, 50, 22, 0.3);
+      transform: scale(0.9);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .victory-overlay.open .victory-card {
+      transform: scale(1);
+    }
+
+    .victory-emoji { font-size: 2.8rem; margin-bottom: 6px; }
+    .victory-title { font-size: 1.48rem; font-weight: 900; color: #5b3a12; margin: 0 0 8px; }
+    .victory-sub { font-size: 0.96rem; font-weight: 700; color: var(--text-soft); margin: 0 0 18px; line-height: 1.42; }
+
+    /* Footer & Touch Controls */
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-soft);
+      padding: 0 6px;
+      flex-wrap: wrap;
+    }
+
+    .touch-controls {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 40px);
+      gap: 5px;
+    }
+
+    .dpad-btn {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--green-dark);
+      background: #edf8e2;
+      border: 2px solid #b8d99a;
+      border-radius: 12px;
+      box-shadow: 0 3px 0 #a3c982;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .dpad-btn:active, .dpad-btn.active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #a3c982;
+      background: #dcf2c9;
+    }
+
+    .dpad-up { grid-column: 2; grid-row: 1; }
+    .dpad-left { grid-column: 1; grid-row: 2; }
+    .dpad-down { grid-column: 2; grid-row: 2; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+
+    .touch-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .tbtn {
+      font-family: inherit;
+      font-weight: 900;
+      font-size: 0.86rem;
+      color: #5b3a12;
+      background: #ffe8a8;
+      border: 2px solid #e6b85c;
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 3px 0 #d4a142;
+      cursor: pointer;
+    }
+
+    .tbtn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #d4a142;
+    }
+
+    .tbtn-sprint {
+      background: #dff3d4;
+      border-color: #9ec989;
+      color: #315928;
+      box-shadow: 0 3px 0 #82ad6d;
+    }
+
+    @media (max-width: 780px), (pointer: coarse) {
+      .touch-controls { display: flex; }
+      .desktop-hint { display: none; }
+      .game-shell { height: 98vh; padding: 8px; }
+      .pill, .btn { font-size: 0.8rem; padding: 4px 9px; }
+      .stamina-bar { width: 48px; }
+      .dialogue-avatar { flex: 0 0 44px; width: 44px; height: 44px; font-size: 1.6rem; }
+      .dialogue-text { font-size: 0.88rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top HUD -->
+    <div class="hud">
+      <div class="hud-group">
+        <div class="pill bone-pill" id="bonePill">
+          <span>🦴</span>
+          <span id="boneText">Косточки: 0 / 6</span>
+        </div>
+        <div class="pill inv-pill" title="Инвентарь">
+          <span class="inv-item dim" id="invApples">🍎 0/3</span>
+          <span class="inv-item dim" id="invFish">🐟 0</span>
+          <span class="inv-item dim" id="invKey">🔑 0</span>
+        </div>
+        <div class="stamina-wrap" title="Выносливость (Shift — бег, B — лай)">
+          <span>⚡</span>
+          <div class="stamina-bar"><div class="stamina-fill" id="staminaFill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="btn" id="timeBtn" title="Ускорить смену дня и ночи">☀️ День</button>
+        <button class="btn" id="muteBtn" title="Включить или выключить звук">🔊 Звук</button>
+        <button class="btn" id="restartBtn" title="Начать заново">🔄 Заново</button>
+      </div>
+    </div>
+
+    <!-- Canvas Stage -->
+    <div class="stage" id="stage">
+      <canvas id="gameCanvas"></canvas>
+
+      <div class="zone-badge" id="zoneBadge">🌻 Солнечная поляна</div>
+      <div class="toast" id="toast"></div>
+
+      <!-- Dialogue Box -->
+      <div class="dialogue-box" id="dialogueBox" role="dialog" aria-live="polite">
+        <div class="dialogue-avatar" id="dialogueAvatar">🐱</div>
+        <div class="dialogue-content">
+          <div class="dialogue-header">
+            <span class="dialogue-name" id="dialogueName">Рыжий котик</span>
+            <span class="dialogue-hint" id="dialogueHint">E / Пробел</span>
+          </div>
+          <div class="dialogue-text" id="dialogueText"></div>
+        </div>
+      </div>
+
+      <!-- Victory Overlay -->
+      <div class="victory-overlay" id="victoryOverlay">
+        <div class="victory-card">
+          <div class="victory-emoji">🎉🦴🐶🔑</div>
+          <h2 class="victory-title">Ура! Тайная Поляна пройдена!</h2>
+          <p class="victory-sub">
+            Ты собрал все <b>6 косточек</b>, помог зверюшкам и открыл ворота в Тайную Рощу. Бабочки и светлячки танцуют в твою честь!
+          </p>
+          <button class="btn btn-primary" id="playAgainBtn">Сыграть ещё раз</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Controls -->
+    <div class="footer-bar">
+      <div class="desktop-hint">
+        <b>WASD / Стрелки</b> — идти • <b>Shift</b> — бег • <b>B</b> (или Пробел) — лай • <b>E / Пробел</b> — говорить / взять / открыть
+      </div>
+      <div class="touch-controls">
+        <div class="dpad">
+          <button class="dpad-btn dpad-up" data-dir="up" aria-label="Вверх">▲</button>
+          <button class="dpad-btn dpad-left" data-dir="left" aria-label="Влево">◀</button>
+          <button class="dpad-btn dpad-down" data-dir="down" aria-label="Вниз">▼</button>
+          <button class="dpad-btn dpad-right" data-dir="right" aria-label="Вправо">▶</button>
+        </div>
+        <div class="touch-actions">
+          <button class="tbtn tbtn-sprint" id="touchSprintBtn">🏃 Бег</button>
+          <button class="tbtn" id="touchBarkBtn">🐾 Гав!</button>
+          <button class="tbtn" id="touchInteractBtn">💬 E</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. WORLD CONSTANTS & DOM REFERENCES
+      // ============================================================
+      const WORLD_W = 2000;
+      const WORLD_H = 1600;
+      const TOTAL_BONES = 6;
+
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stage = document.getElementById('stage');
+
+      const bonePill = document.getElementById('bonePill');
+      const boneText = document.getElementById('boneText');
+      const invApplesEl = document.getElementById('invApples');
+      const invFishEl = document.getElementById('invFish');
+      const invKeyEl = document.getElementById('invKey');
+      const staminaFill = document.getElementById('staminaFill');
+
+      const timeBtn = document.getElementById('timeBtn');
+      const muteBtn = document.getElementById('muteBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const playAgainBtn = document.getElementById('playAgainBtn');
+
+      const zoneBadge = document.getElementById('zoneBadge');
+      const toastEl = document.getElementById('toast');
+      const dialogueBox = document.getElementById('dialogueBox');
+      const dialogueAvatar = document.getElementById('dialogueAvatar');
+      const dialogueName = document.getElementById('dialogueName');
+      const dialogueText = document.getElementById('dialogueText');
+      const dialogueHint = document.getElementById('dialogueHint');
+      const victoryOverlay = document.getElementById('victoryOverlay');
+
+      const touchSprintBtn = document.getElementById('touchSprintBtn');
+      const touchBarkBtn = document.getElementById('touchBarkBtn');
+      const touchInteractBtn = document.getElementById('touchInteractBtn');
+
+      // ============================================================
+      // 2. WEB AUDIO API (SYNTHESIZED COZY SFX & VOICE BLIPS)
+      // ============================================================
+      let audioCtx = null;
+      let isMuted = false;
+
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (err) {}
+      }
+
+      function playVoiceBlip(voiceType) {
+        if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        let base = 520, type = 'sine', spread = 70;
+        if (voiceType === 'cat') { base = 540; type = 'triangle'; spread = 90; }
+        else if (voiceType === 'hedgehog') { base = 315; type = 'sine'; spread = 50; }
+        else if (voiceType === 'frog') { base = 710; type = 'sine'; spread = 110; }
+        const freq = base + (Math.random() - 0.5) * spread;
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.16, now + 0.045);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.055, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+
+      function playBarkSound() {
+        if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(620, now + 0.045);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      }
+
+      function playPickupChime(pitch = 1) {
+        if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const notes = [523.25 * pitch, 659.25 * pitch, 783.99 * pitch];
+        notes.forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t = now + i * 0.05;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.085, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.27);
+        });
+      }
+
+      function playGateUnlockSound() {
+        if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        // Soft wooden creak
+        const creak = audioCtx.createOscillator();
+        const cGain = audioCtx.createGain();
+        creak.type = 'sawtooth';
+        creak.frequency.setValueAtTime(140, now);
+        creak.frequency.linearRampToValueAtTime(95, now + 0.28);
+        cGain.gain.setValueAtTime(0.001, now);
+        cGain.gain.linearRampToValueAtTime(0.035, now + 0.04);
+        cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        creak.connect(cGain);
+        cGain.connect(audioCtx.destination);
+        creak.start(now);
+        creak.stop(now + 0.34);
+        // Magic chime
+        playPickupChime(1.25);
+      }
+
+      function playVictoryFanfare() {
+        if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const melody = [
+          { f: 523.25, t: 0.0, d: 0.14 },
+          { f: 659.25, t: 0.14, d: 0.14 },
+          { f: 783.99, t: 0.28, d: 0.14 },
+          { f: 1046.5, t: 0.42, d: 0.42 },
+          { f: 783.99, t: 0.62, d: 0.14 },
+          { f: 1046.5, t: 0.76, d: 0.55 }
+        ];
+        melody.forEach((n) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const s = now + n.t;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.f, s);
+          gain.gain.setValueAtTime(0.001, s);
+          gain.gain.linearRampToValueAtTime(0.11, s + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, s + n.d);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(s);
+          osc.stop(s + n.d + 0.05);
+        });
+      }
+
+      // ============================================================
+      // 3. WORLD GEOMETRY & LANDMARKS
+      // ============================================================
+      // Pond (East)
+      const pond = { x: 1580, y: 1010, rx: 215, ry: 150 };
+      // Wooden Pier protruding from left bank into pond
+      const pier = { x: 1320, y: 970, w: 125, h: 74 };
+
+      // Secret Grove fence bounds (North)
+      const grove = { x1: 610, x2: 1390, y1: 90, y2: 430, gateX1: 942, gateX2: 1058 };
+
+      // Lanterns around pond & Secret Grove gate
+      const lanterns = [
+        { x: 912, y: 462 },
+        { x: 1088, y: 462 },
+        { x: 1322, y: 952 },
+        { x: 1322, y: 1062 },
+        { x: 760, y: 260 },
+        { x: 1240, y: 260 }
+      ];
+
+      // Stepping stones path to Secret Grove
+      const steppingStones = [
+        { x: 1000, y: 690 }, { x: 992, y: 642 }, { x: 1006, y: 594 },
+        { x: 996, y: 546 }, { x: 1002, y: 498 }, { x: 1000, y: 390 },
+        { x: 1000, y: 340 }
+      ];
+
+      // Trees & bushes (apple orchard on the west, cozy woods elsewhere)
+      const trees = [
+        // Apple Orchard (West)
+        { x: 250, y: 740, r: 52, type: 'apple' },
+        { x: 430, y: 720, r: 48, type: 'apple' },
+        { x: 230, y: 960, r: 54, type: 'apple' },
+        { x: 460, y: 950, r: 46, type: 'apple' },
+        { x: 270, y: 1180, r: 50, type: 'apple' },
+        { x: 470, y: 1210, r: 48, type: 'apple' },
+        // Decorative perimeter trees
+        { x: 140, y: 210, r: 56, type: 'tree' },
+        { x: 320, y: 160, r: 50, type: 'tree' },
+        { x: 490, y: 300, r: 48, type: 'tree' },
+        { x: 1560, y: 210, r: 56, type: 'tree' },
+        { x: 1780, y: 280, r: 52, type: 'tree' },
+        { x: 1760, y: 620, r: 50, type: 'tree' },
+        { x: 1840, y: 1380, r: 54, type: 'tree' },
+        { x: 140, y: 1430, r: 52, type: 'tree' },
+        { x: 560, y: 1460, r: 46, type: 'tree' },
+        // Secret Grove inner trees
+        { x: 710, y: 180, r: 52, type: 'blossom' },
+        { x: 1290, y: 180, r: 52, type: 'blossom' },
+        // Bushes
+        { x: 640, y: 680, r: 30, type: 'bush' },
+        { x: 860, y: 1320, r: 32, type: 'bush' },
+        { x: 1240, y: 1340, r: 30, type: 'bush' },
+        { x: 1310, y: 680, r: 28, type: 'bush' }
+      ];
+
+      // ============================================================
+      // 4. GAME STATE
+      // ============================================================
+      let keys = {};
+      let touchDirs = { up: false, down: false, left: false, right: false };
+      let touchSprint = false;
+
+      let time = 0;
+      let lastTs = 0;
+      let viewW = 960;
+      let viewH = 600;
+      const cam = { x: 0, y: 0 };
+
+      // Day/Night cycle: 0..1 (0.0=Morning, 0.25=Day, 0.55=Sunset, 0.8=Night)
+      let dayTime = 0.22;
+      const DAY_DURATION_SEC = 105; // Full cycle in ~1.75 minutes
+
+      let dog = {};
+      let inv = { apples: 0, fish: 0, key: false };
+      let bonesCollected = 0;
+      let gateOpen = false;
+      let catQuestDone = false;
+      let hedgehogQuestDone = false;
+      let gameWon = false;
+
+      let flowers = [];
+      let grassTufts = [];
+      let butterflies = [];
+      let fireflies = [];
+      let bones = [];
+      let apples = [];
+      let fishItem = {};
+      let particles = [];
+      let pawPrints = [];
+      let barkRings = [];
+
+      let currentZone = '';
+      let zoneTimer = 0;
+      let toastTimer = 0;
+
+      // NPCs
+      const npcs = [
+        {
+          id: 'cat',
+          name: 'Рыжий Котик',
+          avatar: '🐱',
+          voice: 'cat',
+          x: 1255,
+          y: 925,
+          r: 22
+        },
+        {
+          id: 'hedgehog',
+          name: 'Ёжик',
+          avatar: '🦔',
+          voice: 'hedgehog',
+          x: 560,
+          y: 960,
+          r: 22
+        },
+        {
+          id: 'frog',
+          name: 'Лягушонок',
+          avatar: '🐸',
+          voice: 'frog',
+          x: 1415,
+          y: 1125,
+          r: 21
+        }
+      ];
+
+      // Dialogue state
+      let activeNpc = null;
+      let dialogueOpen = false;
+      let dialogueLines = [];
+      let dialogueLineIdx = 0;
+      let dialogueFullText = '';
+      let dialogueShownChars = 0;
+      let typewriterTimer = 0;
+      const CHAR_INTERVAL = 0.032;
+
+      // ============================================================
+      // 5. DECORATION & RESET
+      // ============================================================
+      function isInsidePond(x, y, margin = 0) {
+        // Pier lets player walk onto water safely
+        if (x >= pier.x - 4 && x <= pier.x + pier.w + 4 && y >= pier.y + 4 && y <= pier.y + pier.h - 4) {
+          return false;
+        }
+        const dx = (x - pond.x) / (pond.rx + margin);
+        const dy = (y - pond.y) / (pond.ry + margin);
+        return dx * dx + dy * dy <= 1;
+      }
+
+      function generateDecor() {
+        flowers = [];
+        grassTufts = [];
+        butterflies = [];
+        fireflies = [];
+
+        for (let i = 0; i < 190; i++) {
+          const x = 60 + Math.random() * (WORLD_W - 120);
+          const y = 60 + Math.random() * (WORLD_H - 120);
+          if (isInsidePond(x, y, 24)) continue;
+          grassTufts.push({ x, y, s: 0.75 + Math.random() * 0.55, phase: Math.random() * Math.PI * 2 });
+        }
+
+        const fTypes = ['daisy', 'tulip', 'bluebell'];
+        const tColors = ['#ff85a2', '#ff9f68', '#ffd166', '#d291ff'];
+        for (let i = 0; i < 145; i++) {
+          const x = 65 + Math.random() * (WORLD_W - 130);
+          const y = 65 + Math.random() * (WORLD_H - 130);
+          if (isInsidePond(x, y, 26)) continue;
+          if (trees.some(t => Math.hypot(x - t.x, y - t.y) < t.r + 14)) continue;
+          flowers.push({
+            x, y,
+            type: fTypes[i % fTypes.length],
+            color: tColors[Math.floor(Math.random() * tColors.length)],
+            s: 0.8 + Math.random() * 0.48,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        const bPal = [
+          ['#ff9eb5', '#ffd6e0'],
+          ['#7fd8ff', '#ccf0ff'],
+          ['#ffe066', '#fff3b0'],
+          ['#c9a0ff', '#ead6ff']
+        ];
+        for (let i = 0; i < 20; i++) {
+          const x = 160 + Math.random() * (WORLD_W - 320);
+          const y = 160 + Math.random() * (WORLD_H - 320);
+          if (isInsidePond(x, y, 10)) continue;
+          const c = bPal[i % bPal.length];
+          butterflies.push({
+            x, y, homeX: x, homeY: y,
+            vx: (Math.random() - 0.5) * 40,
+            vy: (Math.random() - 0.5) * 40,
+            wingPhase: Math.random() * Math.PI * 2,
+            c1: c[0], c2: c[1],
+            fleeTimer: 0
+          });
+        }
+
+        for (let i = 0; i < 42; i++) {
+          fireflies.push({
+            x: 120 + Math.random() * (WORLD_W - 240),
+            y: 120 + Math.random() * (WORLD_H - 240),
+            vx: (Math.random() - 0.5) * 24,
+            vy: (Math.random() - 0.5) * 24,
+            phase: Math.random() * Math.PI * 2,
+            size: 2.2 + Math.random() * 2.2
+          });
+        }
+      }
+
+      function resetGame() {
+        inv = { apples: 0, fish: 0, key: false };
+        bonesCollected = 0;
+        gateOpen = false;
+        catQuestDone = false;
+        hedgehogQuestDone = false;
+        gameWon = false;
+        dayTime = 0.22;
+        particles = [];
+        pawPrints = [];
+        barkRings = [];
+        closeDialogue();
+        victoryOverlay.classList.remove('open');
+
+        dog = {
+          x: 1000,
+          y: 920,
+          facing: 1,
+          speed: 225,
+          sprintSpeed: 350,
+          stamina: 100,
+          maxStamina: 100,
+          moving: false,
+          sprinting: false,
+          bobPhase: 0,
+          tailPhase: 0,
+          pawTimer: 0,
+          dustTimer: 0
+        };
+
+        // 5 bones in the world + 1 gifted by Cat = 6 total!
+        bones = [
+          { x: 980, y: 1260, collected: false, phase: 0.2 },  // Sunny Meadow South
+          { x: 350, y: 1120, collected: false, phase: 1.1 },  // Apple Orchard
+          { x: 1620, y: 1280, collected: false, phase: 2.0 }, // Pond South Edge
+          { x: 845, y: 245, collected: false, phase: 3.1 },   // Secret Grove West
+          { x: 1155, y: 245, collected: false, phase: 4.3 }   // Secret Grove East
+        ];
+
+        // 3 Apples in the western orchard
+        apples = [
+          { x: 290, y: 805, collected: false, phase: 0.5 },
+          { x: 425, y: 1015, collected: false, phase: 1.7 },
+          { x: 315, y: 1240, collected: false, phase: 2.8 }
+        ];
+
+        // 1 glistening Fish at the end of the pond pier
+        fishItem = { x: pier.x + pier.w + 18, y: pier.y + pier.h / 2, collected: false, phase: 0 };
+
+        generateDecor();
+        cam.x = Math.max(0, Math.min(WORLD_W - viewW, dog.x - viewW / 2));
+        cam.y = Math.max(0, Math.min(WORLD_H - viewH, dog.y - viewH / 2));
+        updateHUD(false);
+        showZone('🌻 Солнечная поляна');
+      }
+
+      // ============================================================
+      // 6. HUD, TOASTS & ZONES
+      // ============================================================
+      function updateHUD(bumpBones = false) {
+        boneText.textContent = `Косточки: ${bonesCollected} / ${TOTAL_BONES}`;
+        if (bumpBones) {
+          bonePill.classList.remove('bump');
+          void bonePill.offsetWidth;
+          bonePill.classList.add('bump');
+          setTimeout(() => bonePill.classList.remove('bump'), 220);
+        }
+
+        invApplesEl.textContent = `🍎 ${inv.apples}/3`;
+        invApplesEl.classList.toggle('dim', inv.apples === 0 && !hedgehogQuestDone);
+
+        invFishEl.textContent = `🐟 ${inv.fish}`;
+        invFishEl.classList.toggle('dim', inv.fish === 0);
+
+        invKeyEl.textContent = inv.key ? '🔑 Есть' : '🔑 0';
+        invKeyEl.classList.toggle('dim', !inv.key);
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        toastTimer = 2.6;
+      }
+
+      function showZone(name) {
+        if (currentZone === name) return;
+        currentZone = name;
+        zoneBadge.textContent = name;
+        zoneBadge.classList.add('show');
+        zoneTimer = 2.8;
+      }
+
+      function detectZone() {
+        if (dog.y < grove.y2 && dog.x > grove.x1 && dog.x < grove.x2) {
+          showZone('✨ Тайная Роща');
+        } else if (dog.x < 620 && dog.y > 620 && dog.y < 1340) {
+          showZone('🍎 Яблочный сад');
+        } else if (dog.x > 1240 && dog.y > 760 && dog.y < 1300) {
+          showZone('💧 Пруд и пирс');
+        } else {
+          showZone('🌻 Солнечная поляна');
+        }
+      }
+
+      function getPhaseInfo() {
+        if (dayTime < 0.18) return { label: '🌅 Утро', night: 0.25 * (1 - dayTime / 0.18), sunset: 0.25 };
+        if (dayTime < 0.48) return { label: '☀️ День', night: 0, sunset: 0 };
+        if (dayTime < 0.68) {
+          const p = (dayTime - 0.48) / 0.20;
+          return { label: '🌇 Закат', night: p * 0.22, sunset: Math.sin(p * Math.PI) * 0.45 };
+        }
+        const p = (dayTime - 0.68) / 0.32;
+        const nightStrength = p < 0.8 ? 0.58 : 0.58 * (1 - (p - 0.8) / 0.2);
+        return { label: '🌙 Ночь', night: nightStrength, sunset: 0 };
+      }
+
+      // ============================================================
+      // 7. INTERACTIONS, QUESTS & BARK
+      // ============================================================
+      function collectBone() {
+        bonesCollected++;
+        updateHUD(true);
+        playPickupChime(1.0);
+        if (bonesCollected >= TOTAL_BONES && !gameWon) {
+          gameWon = true;
+          playVictoryFanfare();
+          spawnConfetti();
+          setTimeout(() => {
+            if (gameWon) victoryOverlay.classList.add('open');
+          }, 650);
+        }
+      }
+
+      function getNearestInteractable() {
+        // Locked gate
+        if (!gateOpen && Math.abs(dog.x - 1000) < 78 && Math.abs(dog.y - grove.y2) < 62) {
+          return { type: 'gate', x: 1000, y: grove.y2, label: inv.key ? '🔑 Открыть [E]' : '🔒 Нужен ключ' };
+        }
+        // NPCs
+        for (const npc of npcs) {
+          if (Math.hypot(dog.x - npc.x, dog.y - npc.y) < 78) {
+            return { type: 'npc', npc, x: npc.x, y: npc.y, label: '💬 [E]' };
+          }
+        }
+        // Fish at pier
+        if (!fishItem.collected && Math.hypot(dog.x - fishItem.x, dog.y - fishItem.y) < 88) {
+          return { type: 'fish', x: fishItem.x, y: fishItem.y, label: '🐟 Взять [E]' };
+        }
+        // Apples
+        for (const a of apples) {
+          if (!a.collected && Math.hypot(dog.x - a.x, dog.y - a.y) < 62) {
+            return { type: 'apple', item: a, x: a.x, y: a.y, label: '🍎 Взять [E]' };
+          }
+        }
+        return null;
+      }
+
+      function buildDialogueLines(npc) {
+        if (npc.id === 'cat') {
+          if (catQuestDone) {
+            return gameWon
+              ? ['Мурр! Все 6 косточек собраны! Ты герой Тайной Поляны!']
+              : ['Мур-мяу! Спасибо за рыбку! Она была такая вкусная!'];
+          }
+          if (inv.fish > 0) {
+            inv.fish = 0;
+            catQuestDone = true;
+            updateHUD();
+            collectBone();
+            spawnSparkles(npc.x, npc.y - 10, 20);
+            showToast('🎁 Котик подарил Косточку!');
+            return [
+              'Ой, это же та самая блестящая рыбка с пирса! Мурр, спасибо!',
+              'Держи в награду мою любимую Косточку! Удачи в поисках!'
+            ];
+          }
+          return [
+            'Мурр! Привет, малыш! Я так проголодался...',
+            'Принеси мне 1 Рыбку с деревянного пирса — отблагодарю Косточкой!'
+          ];
+        }
+
+        if (npc.id === 'hedgehog') {
+          if (hedgehogQuestDone) {
+            return gameWon
+              ? ['Фыр-фыр! Замечательная прогулка! Все косточки наши!']
+              : ['Фыр-фыр! Теперь ты можешь открыть северные ворота в Тайную Рощу!'];
+          }
+          if (inv.apples >= 3) {
+            inv.apples = 0;
+            inv.key = true;
+            hedgehogQuestDone = true;
+            updateHUD();
+            playPickupChime(1.2);
+            spawnSparkles(npc.x, npc.y - 10, 22);
+            showToast('🔑 Получен Ключ от Тайной Рощи!');
+            return [
+              'Фыр-фыр! Ты собрал все 3 спелых яблока! Спасибо тебе!',
+              'Вот Ключ от Тайной Рощи на севере. Там спрятаны косточки!'
+            ];
+          }
+          return [
+            `Фыр-фыр! Помоги собрать 3 яблока в саду слева (уже есть: ${inv.apples}/3).`,
+            'За это я подарю тебе Ключ от северных ворот в Тайную Рощу!'
+          ];
+        }
+
+        // Frog
+        return [
+          'Ква! На закате и ночью над полянкой просыпаются светлячки!',
+          'Если хочешь ускорить время, нажми на кнопку погоды сверху.',
+          'А блестящая рыбка плавает прямо у края деревянного пирса!'
+        ];
+      }
+
+      function openDialogue(npc) {
+        activeNpc = npc;
+        dialogueLines = buildDialogueLines(npc);
+        dialogueLineIdx = 0;
+        dialogueFullText = dialogueLines[0];
+        dialogueShownChars = 0;
+        typewriterTimer = 0;
+        dialogueOpen = true;
+
+        dialogueAvatar.textContent = npc.avatar;
+        dialogueName.textContent = npc.name;
+        dialogueText.textContent = '';
+        dialogueHint.textContent = 'Дальше: E / Пробел';
+        dialogueBox.classList.add('open');
+      }
+
+      function advanceDialogue() {
+        if (!dialogueOpen) return;
+        if (dialogueShownChars < dialogueFullText.length) {
+          dialogueShownChars = dialogueFullText.length;
+          dialogueText.textContent = dialogueFullText;
+          return;
+        }
+        if (dialogueLineIdx + 1 < dialogueLines.length) {
+          dialogueLineIdx++;
+          dialogueFullText = dialogueLines[dialogueLineIdx];
+          dialogueShownChars = 0;
+          typewriterTimer = 0;
+          dialogueText.textContent = '';
+        } else {
+          closeDialogue();
+        }
+      }
+
+      function closeDialogue() {
+        dialogueOpen = false;
+        activeNpc = null;
+        dialogueBox.classList.remove('open');
+      }
+
+      function performBark() {
+        if (dialogueOpen || dog.stamina < 12) return;
+        ensureAudio();
+        dog.stamina = Math.max(0, dog.stamina - 14);
+        playBarkSound();
+        barkRings.push({ x: dog.x, y: dog.y, r: 16, maxR: 155, life: 0.48, maxLife: 0.48 });
+
+        // Scare nearby butterflies
+        for (const bf of butterflies) {
+          const dx = bf.x - dog.x;
+          const dy = bf.y - dog.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 220) {
+            bf.vx = (dx / Math.max(d, 1)) * 220;
+            bf.vy = (dy / Math.max(d, 1)) * 220;
+            bf.fleeTimer = 1.1;
+          }
+        }
+      }
+
+      function performInteract(allowBarkFallback = false) {
+        ensureAudio();
+        if (dialogueOpen) {
+          advanceDialogue();
+          return;
+        }
+        const inter = getNearestInteractable();
+        if (!inter) {
+          if (allowBarkFallback) performBark();
+          return;
+        }
+        if (inter.type === 'npc') {
+          openDialogue(inter.npc);
+        } else if (inter.type === 'fish') {
+          fishItem.collected = true;
+          inv.fish = 1;
+          updateHUD();
+          playPickupChime(1.1);
+          spawnSparkles(fishItem.x, fishItem.y, 16);
+          showToast('🐟 Вы поймали Рыбку! Отнесите её Котику.');
+        } else if (inter.type === 'apple') {
+          inter.item.collected = true;
+          inv.apples++;
+          updateHUD();
+          playPickupChime(0.92);
+          spawnSparkles(inter.item.x, inter.item.y, 12);
+          showToast(`🍎 Яблоко собрано (${inv.apples}/3)`);
+        } else if (inter.type === 'gate') {
+          if (inv.key) {
+            gateOpen = true;
+            playGateUnlockSound();
+            spawnSparkles(1000, grove.y2, 26);
+            showToast('✨ Ворота в Тайную Рощу открыты!');
+          } else {
+            showToast('🔒 Нужен ключ! Спроси у Ёжика в Яблочном саду.');
+          }
+        }
+      }
+
+      // ============================================================
+      // 8. PARTICLES
+      // ============================================================
+      function spawnSparkles(x, y, count = 14) {
+        const colors = ['#fff59d', '#ffd54f', '#ffffff', '#ffb74d'];
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 45 + Math.random() * 95;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 15,
+            life: 0.55 + Math.random() * 0.35,
+            maxLife: 0.9,
+            size: 3 + Math.random() * 4,
+            color: colors[i % colors.length],
+            type: 'sparkle'
+          });
+        }
+      }
+
+      function spawnConfetti() {
+        const colors = ['#ff85a2', '#ffd166', '#7fd8ff', '#a8e070', '#d291ff', '#ff9f68'];
+        for (let i = 0; i < 120; i++) {
+          particles.push({
+            x: cam.x + Math.random() * viewW,
+            y: cam.y - 20 - Math.random() * 140,
+            vx: (Math.random() - 0.5) * 90,
+            vy: 85 + Math.random() * 120,
+            life: 3.8 + Math.random() * 2.2,
+            maxLife: 6.0,
+            size: 5 + Math.random() * 5,
+            color: colors[i % colors.length],
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 8,
+            type: 'confetti'
+          });
+        }
+      }
+
+      // ============================================================
+      // 9. UPDATE LOOP
+      // ============================================================
+      function isBlockedByFence(x, y) {
+        const pad = 18;
+        // North wall
+        if (y > grove.y1 - pad && y < grove.y1 + pad && x >= grove.x1 - pad && x <= grove.x2 + pad) return true;
+        // Left & Right walls
+        if (y >= grove.y1 - pad && y <= grove.y2 + pad) {
+          if (Math.abs(x - grove.x1) < pad || Math.abs(x - grove.x2) < pad) return true;
+        }
+        // South wall (with gate opening)
+        if (y > grove.y2 - pad && y < grove.y2 + pad && x >= grove.x1 - pad && x <= grove.x2 + pad) {
+          const inGate = x > grove.gateX1 + 10 && x < grove.gateX2 - 10;
+          if (!inGate || !gateOpen) return true;
+        }
+        return false;
+      }
+
+      function update(dt) {
+        time += dt;
+
+        // Day/Night progression
+        dayTime = (dayTime + dt / DAY_DURATION_SEC) % 1;
+        const pInfo = getPhaseInfo();
+        timeBtn.textContent = pInfo.label;
+
+        // Toasts / Zone timers
+        if (zoneTimer > 0) {
+          zoneTimer -= dt;
+          if (zoneTimer <= 0) zoneBadge.classList.remove('show');
+        }
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) toastEl.classList.remove('show');
+        }
+
+        // Typewriter
+        if (dialogueOpen && activeNpc && dialogueShownChars < dialogueFullText.length) {
+          typewriterTimer += dt;
+          while (typewriterTimer >= CHAR_INTERVAL && dialogueShownChars < dialogueFullText.length) {
+            typewriterTimer -= CHAR_INTERVAL;
+            const ch = dialogueFullText[dialogueShownChars];
+            dialogueShownChars++;
+            dialogueText.textContent = dialogueFullText.slice(0, dialogueShownChars);
+            if (ch && !' .,!?…'.includes(ch)) playVoiceBlip(activeNpc.voice);
+          }
+          if (dialogueShownChars >= dialogueFullText.length) {
+            dialogueHint.textContent = (dialogueLineIdx + 1 < dialogueLines.length) ? 'Дальше ▶' : 'Закрыть';
+          }
+        }
+
+        // Movement & Stamina
+        let ix = 0, iy = 0;
+        if (!dialogueOpen) {
+          if (keys['ArrowLeft'] || keys['KeyA'] || touchDirs.left) ix -= 1;
+          if (keys['ArrowRight'] || keys['KeyD'] || touchDirs.right) ix += 1;
+          if (keys['ArrowUp'] || keys['KeyW'] || touchDirs.up) iy -= 1;
+          if (keys['ArrowDown'] || keys['KeyS'] || touchDirs.down) iy += 1;
+        }
+
+        const wantSprint = (keys['ShiftLeft'] || keys['ShiftRight'] || touchSprint) && (ix !== 0 || iy !== 0) && !dialogueOpen;
+        if (wantSprint && dog.stamina > 2) {
+          dog.sprinting = true;
+          dog.stamina = Math.max(0, dog.stamina - 34 * dt);
+        } else {
+          dog.sprinting = false;
+          dog.stamina = Math.min(dog.maxStamina, dog.stamina + 24 * dt);
+        }
+
+        staminaFill.style.width = `${(dog.stamina / dog.maxStamina) * 100}%`;
+        staminaFill.classList.toggle('low', dog.stamina < 25);
+
+        const mag = Math.hypot(ix, iy);
+        if (mag > 0) {
+          ix /= mag; iy /= mag;
+          dog.moving = true;
+          if (Math.abs(ix) > 0.08) dog.facing = ix > 0 ? 1 : -1;
+          const spd = dog.sprinting ? dog.sprintSpeed : dog.speed;
+          const nx = Math.max(40, Math.min(WORLD_W - 40, dog.x + ix * spd * dt));
+          const ny = Math.max(44, Math.min(WORLD_H - 40, dog.y + iy * spd * dt));
+
+          if (!isInsidePond(nx, dog.y, -4) && !isBlockedByFence(nx, dog.y)) dog.x = nx;
+          if (!isInsidePond(dog.x, ny, -4) && !isBlockedByFence(dog.x, ny)) dog.y = ny;
+
+          dog.bobPhase += dt * (dog.sprinting ? 21 : 14);
+          dog.tailPhase += dt * (dog.sprinting ? 28 : 20);
+
+          // Paw prints
+          dog.pawTimer += dt;
+          if (dog.pawTimer > (dog.sprinting ? 0.14 : 0.22)) {
+            dog.pawTimer = 0;
+            pawPrints.push({ x: dog.x - dog.facing * 6, y: dog.y + 13, life: 1.8, maxLife: 1.8 });
+          }
+
+          // Sprint dust puffs
+          dog.dustTimer += dt;
+          if (dog.dustTimer > (dog.sprinting ? 0.07 : 0.16)) {
+            dog.dustTimer = 0;
+            particles.push({
+              x: dog.x - dog.facing * 14 + (Math.random() - 0.5) * 8,
+              y: dog.y + 14,
+              vx: -ix * 24 + (Math.random() - 0.5) * 16,
+              vy: -12 - Math.random() * 12,
+              life: 0.38,
+              maxLife: 0.38,
+              size: dog.sprinting ? 5.5 : 3.8,
+              color: 'rgba(255,255,255,0.62)',
+              type: 'dust'
+            });
+          }
+          detectZone();
+        } else {
+          dog.moving = false;
+          dog.tailPhase += dt * 6;
+        }
+
+        // Auto-collect bones when walking over them
+        for (const b of bones) {
+          if (!b.collected && Math.hypot(dog.x - b.x, dog.y - b.y) < 38) {
+            b.collected = true;
+            spawnSparkles(b.x, b.y, 18);
+            showToast('🦴 Косточка найдена!');
+            collectBone();
+          }
+        }
+
+        // Auto-collect apples when walking right over them
+        for (const a of apples) {
+          if (!a.collected && Math.hypot(dog.x - a.x, dog.y - a.y) < 34) {
+            a.collected = true;
+            inv.apples++;
+            updateHUD();
+            playPickupChime(0.92);
+            spawnSparkles(a.x, a.y, 12);
+            showToast(`🍎 Яблоко собрано (${inv.apples}/3)`);
+          }
+        }
+
+        // Smooth camera follow clamped to world bounds
+        const targetCamX = Math.max(0, Math.min(WORLD_W - viewW, dog.x - viewW / 2));
+        const targetCamY = Math.max(0, Math.min(WORLD_H - viewH, dog.y - viewH / 2));
+        cam.x += (targetCamX - cam.x) * Math.min(1, dt * 6.5);
+        cam.y += (targetCamY - cam.y) * Math.min(1, dt * 6.5);
+
+        // Butterflies
+        for (const bf of butterflies) {
+          bf.wingPhase += dt * (bf.fleeTimer > 0 ? 28 : 14);
+          const dx = bf.x - dog.x;
+          const dy = bf.y - dog.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < (dog.sprinting ? 140 : 95)) {
+            bf.vx = (dx / Math.max(dist, 1)) * 185;
+            bf.vy = (dy / Math.max(dist, 1)) * 185;
+            bf.fleeTimer = 0.65;
+          } else if (bf.fleeTimer > 0) {
+            bf.fleeTimer -= dt;
+          } else {
+            bf.vx += (Math.random() - 0.5) * 90 * dt + (bf.homeX - bf.x) * 0.2 * dt;
+            bf.vy += (Math.random() - 0.5) * 90 * dt + (bf.homeY - bf.y) * 0.2 * dt;
+            const sp = Math.hypot(bf.vx, bf.vy);
+            if (sp > 52) { bf.vx = (bf.vx / sp) * 52; bf.vy = (bf.vy / sp) * 52; }
+          }
+          bf.x = Math.max(40, Math.min(WORLD_W - 40, bf.x + bf.vx * dt));
+          bf.y = Math.max(40, Math.min(WORLD_H - 40, bf.y + bf.vy * dt));
+        }
+
+        // Fireflies
+        for (const ff of fireflies) {
+          ff.phase += dt * 3;
+          ff.x += ff.vx * dt + Math.sin(time + ff.phase) * 10 * dt;
+          ff.y += ff.vy * dt + Math.cos(time * 0.8 + ff.phase) * 8 * dt;
+          if (ff.x < 60 || ff.x > WORLD_W - 60) ff.vx *= -1;
+          if (ff.y < 60 || ff.y > WORLD_H - 60) ff.vy *= -1;
+        }
+
+        // Bark rings
+        for (let i = barkRings.length - 1; i >= 0; i--) {
+          const br = barkRings[i];
+          br.life -= dt;
+          br.r = br.maxR * (1 - br.life / br.maxLife);
+          if (br.life <= 0) barkRings.splice(i, 1);
+        }
+
+        // Paw prints
+        for (let i = pawPrints.length - 1; i >= 0; i--) {
+          pawPrints[i].life -= dt;
+          if (pawPrints[i].life <= 0) pawPrints.splice(i, 1);
+        }
+
+        // Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.life <= 0) { particles.splice(i, 1); continue; }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.type === 'confetti') {
+            p.x += Math.sin(time * 4 + p.rot) * 18 * dt;
+            p.rot += p.vrot * dt;
+          }
+        }
+      }
+
+      // ============================================================
+      // 10. RENDERING
+      // ============================================================
+      function drawGround() {
+        ctx.fillStyle = '#a4db78';
+        ctx.fillRect(cam.x - 10, cam.y - 10, viewW + 20, viewH + 20);
+
+        // Zone tint patches
+        // Secret Grove lush emerald grass
+        ctx.fillStyle = '#92d482';
+        ctx.beginPath();
+        ctx.roundRect(grove.x1, grove.y1, grove.x2 - grove.x1, grove.y2 - grove.y1, 20);
+        ctx.fill();
+
+        // Apple Orchard warm meadow tint
+        ctx.fillStyle = 'rgba(220, 232, 130, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(360, 960, 270, 340, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dirt paths connecting Meadow -> Orchard, Meadow -> Pond, Meadow -> Grove
+        ctx.strokeStyle = 'rgba(232, 208, 152, 0.62)';
+        ctx.lineWidth = 64;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(560, 975);
+        ctx.quadraticCurveTo(800, 910, 1000, 935);
+        ctx.quadraticCurveTo(1180, 970, 1330, 1005);
+        ctx.stroke();
+
+        ctx.lineWidth = 52;
+        ctx.beginPath();
+        ctx.moveTo(1000, 920);
+        ctx.lineTo(1000, 440);
+        ctx.stroke();
+
+        // Stepping stones
+        for (const s of steppingStones) {
+          ctx.fillStyle = '#dcd4c0';
+          ctx.strokeStyle = '#b9af98';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(s.x, s.y, 18, 11, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      function drawPondAndPier() {
+        // Sand bank
+        ctx.fillStyle = '#e8d5a7';
+        ctx.beginPath();
+        ctx.ellipse(pond.x, pond.y, pond.rx + 18, pond.ry + 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Water
+        const wg = ctx.createRadialGradient(pond.x - 40, pond.y - 35, 25, pond.x, pond.y, pond.rx);
+        wg.addColorStop(0, '#9be4ff');
+        wg.addColorStop(1, '#4eaee0');
+        ctx.fillStyle = wg;
+        ctx.beginPath();
+        ctx.ellipse(pond.x, pond.y, pond.rx, pond.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Animated ripples
+        const rP = 1 + Math.sin(time * 2) * 0.08;
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(pond.x + 25, pond.y + 15, 42 * rP, 24 * rP, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Lily pads
+        const drawPad = (lx, ly, r, ang) => {
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(ang);
+          ctx.fillStyle = '#6ec46b';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, r, 0.25, Math.PI * 2 - 0.25);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+        drawPad(pond.x - 65, pond.y + 72, 18, 0.4);
+        drawPad(pond.x + 95, pond.y - 45, 20, -2.0);
+        drawPad(pond.x + 35, pond.y - 80, 15, 1.2);
+
+        // Wooden Pier
+        ctx.fillStyle = 'rgba(30, 70, 95, 0.22)';
+        ctx.fillRect(pier.x + 4, pier.y + 10, pier.w, pier.h);
+        ctx.fillStyle = '#b9824f';
+        ctx.strokeStyle = '#7c5128';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(pier.x, pier.y, pier.w, pier.h, 8);
+        ctx.fill();
+        ctx.stroke();
+        // Planks
+        ctx.strokeStyle = '#8e5d30';
+        ctx.lineWidth = 2;
+        for (let px = pier.x + 18; px < pier.x + pier.w; px += 18) {
+          ctx.beginPath();
+          ctx.moveTo(px, pier.y + 2);
+          ctx.lineTo(px, pier.y + pier.h - 2);
+          ctx.stroke();
+        }
+        // Posts
+        const posts = [
+          [pier.x + 8, pier.y + 8], [pier.x + pier.w - 8, pier.y + 8],
+          [pier.x + 8, pier.y + pier.h - 8], [pier.x + pier.w - 8, pier.y + pier.h - 8]
+        ];
+        ctx.fillStyle = '#784c24';
+        for (const [px, py] of posts) {
+          ctx.beginPath();
+          ctx.arc(px, py, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawFenceAndGate() {
+        const post = (x, y) => {
+          ctx.fillStyle = '#b07b48';
+          ctx.strokeStyle = '#6e4722';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(x - 6, y - 22, 12, 26, 3);
+          ctx.fill();
+          ctx.stroke();
+        };
+
+        const railH = (x1, x2, y) => {
+          ctx.fillStyle = '#c9935b';
+          ctx.strokeStyle = '#784e26';
+          ctx.lineWidth = 1.8;
+          ctx.fillRect(x1, y - 16, x2 - x1, 6);
+          ctx.strokeRect(x1, y - 16, x2 - x1, 6);
+          ctx.fillRect(x1, y - 6, x2 - x1, 6);
+          ctx.strokeRect(x1, y - 6, x2 - x1, 6);
+        };
+
+        // Top rail & side rails
+        railH(grove.x1, grove.x2, grove.y1);
+        railH(grove.x1, grove.gateX1, grove.y2);
+        railH(grove.gateX2, grove.x2, grove.y2);
+
+        ctx.fillStyle = '#b07b48';
+        ctx.fillRect(grove.x1 - 4, grove.y1, 8, grove.y2 - grove.y1);
+        ctx.fillRect(grove.x2 - 4, grove.y1, 8, grove.y2 - grove.y1);
+
+        // Fence posts
+        for (let x = grove.x1; x <= grove.x2; x += 65) post(x, grove.y1);
+        for (let y = grove.y1; y <= grove.y2; y += 68) {
+          post(grove.x1, y);
+          post(grove.x2, y);
+        }
+        for (let x = grove.x1; x <= grove.gateX1; x += 65) post(x, grove.y2);
+        for (let x = grove.gateX2; x <= grove.x2; x += 65) post(x, grove.y2);
+        post(grove.gateX1, grove.y2);
+        post(grove.gateX2, grove.y2);
+
+        // Locked Gate Doors
+        if (!gateOpen) {
+          ctx.fillStyle = '#9c6633';
+          ctx.strokeStyle = '#5c3818';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(grove.gateX1 + 4, grove.y2 - 22, grove.gateX2 - grove.gateX1 - 8, 22, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Padlock icon
+          ctx.font = '20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🔒', (grove.gateX1 + grove.gateX2) / 2, grove.y2 - 11);
+        }
+      }
+
+      function drawGrassAndFlowers() {
+        ctx.strokeStyle = '#75b04c';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        for (const g of grassTufts) {
+          if (g.x < cam.x - 30 || g.x > cam.x + viewW + 30 || g.y < cam.y - 30 || g.y > cam.y + viewH + 30) continue;
+          const sway = Math.sin(time * 2 + g.phase) * 2;
+          ctx.beginPath();
+          ctx.moveTo(g.x - 4 * g.s, g.y);
+          ctx.lineTo(g.x - 6 * g.s + sway, g.y - 8 * g.s);
+          ctx.moveTo(g.x, g.y);
+          ctx.lineTo(g.x + sway, g.y - 11 * g.s);
+          ctx.moveTo(g.x + 4 * g.s, g.y);
+          ctx.lineTo(g.x + 6 * g.s + sway, g.y - 7 * g.s);
+          ctx.stroke();
+        }
+
+        for (const f of flowers) {
+          if (f.x < cam.x - 25 || f.x > cam.x + viewW + 25 || f.y < cam.y - 25 || f.y > cam.y + viewH + 25) continue;
+          const sway = Math.sin(time * 1.8 + f.phase) * 1.6;
+          ctx.save();
+          ctx.translate(f.x + sway, f.y);
+          ctx.scale(f.s, f.s);
+          ctx.fillStyle = 'rgba(45,85,25,0.14)';
+          ctx.beginPath();
+          ctx.ellipse(0, 5, 6, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (f.type === 'daisy') {
+            ctx.fillStyle = '#fffdf7';
+            for (let p = 0; p < 5; p++) {
+              const a = (p / 5) * Math.PI * 2;
+              ctx.beginPath();
+              ctx.arc(Math.cos(a) * 4.5, Math.sin(a) * 4.5, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = '#ffd15c';
+            ctx.beginPath();
+            ctx.arc(0, 0, 3.1, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (f.type === 'tulip') {
+            ctx.fillStyle = '#6db34a';
+            ctx.fillRect(-1, 0, 2, 7);
+            ctx.fillStyle = f.color;
+            ctx.beginPath();
+            ctx.arc(0, -1, 5, 0, Math.PI);
+            ctx.lineTo(-5, -6);
+            ctx.lineTo(0, -3.5);
+            ctx.lineTo(5, -6);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillStyle = '#75b8ff';
+            for (let p = 0; p < 4; p++) {
+              const a = (p / 4) * Math.PI * 2 + 0.4;
+              ctx.beginPath();
+              ctx.arc(Math.cos(a) * 4, Math.sin(a) * 4, 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = '#eef7ff';
+            ctx.beginPath();
+            ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawTree(t) {
+        const sway = Math.sin(time * 1.4 + t.x * 0.02) * 2.4;
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.fillStyle = 'rgba(40, 80, 25, 0.2)';
+        ctx.beginPath();
+        ctx.ellipse(0, t.r * 0.45, t.r * 0.9, t.r * 0.36, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (t.type === 'bush') {
+          ctx.fillStyle = '#60b04e';
+          ctx.beginPath();
+          ctx.arc(-11 + sway * 0.4, 2, t.r * 0.62, 0, Math.PI * 2);
+          ctx.arc(13 + sway * 0.4, 2, t.r * 0.56, 0, Math.PI * 2);
+          ctx.arc(sway * 0.4, -10, t.r * 0.66, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ff8fab';
+          ctx.beginPath();
+          ctx.arc(-7, -6, 3.6, 0, Math.PI * 2);
+          ctx.arc(10, -2, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#996b42';
+          ctx.beginPath();
+          ctx.roundRect(-10, -4, 20, 32, 6);
+          ctx.fill();
+
+          const leafDark = t.type === 'blossom' ? '#f29cb8' : '#57a648';
+          const leafLight = t.type === 'blossom' ? '#ffc4d6' : '#71c25a';
+          ctx.fillStyle = leafDark;
+          ctx.beginPath();
+          ctx.arc(sway, -22, t.r * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = leafLight;
+          ctx.beginPath();
+          ctx.arc(-t.r * 0.38 + sway, -14, t.r * 0.54, 0, Math.PI * 2);
+          ctx.arc(t.r * 0.4 + sway, -14, t.r * 0.5, 0, Math.PI * 2);
+          ctx.arc(sway, -34, t.r * 0.56, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (t.type === 'apple') {
+            ctx.fillStyle = '#ff5252';
+            const dots = [[-14, -22], [12, -16], [2, -36], [-4, -10]];
+            for (const [dx, dy] of dots) {
+              ctx.beginPath();
+              ctx.arc(dx + sway, dy, 5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawBone(b) {
+        if (b.collected) return;
+        const fy = Math.sin(time * 3.2 + b.phase) * 5;
+        ctx.save();
+        ctx.translate(b.x, b.y + fy);
+        const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 26);
+        glow.addColorStop(0, 'rgba(255, 244, 150, 0.8)');
+        glow.addColorStop(1, 'rgba(255, 244, 150, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.rotate(-0.25);
+        ctx.fillStyle = '#fffaf0';
+        ctx.strokeStyle = '#d4b892';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(-11, -4.5, 22, 9, 4);
+        ctx.fill();
+        ctx.stroke();
+        for (const [ex, ey] of [[-12, -5], [-12, 5], [12, -5], [12, 5]]) {
+          ctx.beginPath();
+          ctx.arc(ex, ey, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#fffaf0';
+        ctx.fillRect(-10, -3.5, 20, 7);
+        ctx.restore();
+      }
+
+      function drawApple(a) {
+        if (a.collected) return;
+        const fy = Math.sin(time * 2.8 + a.phase) * 3.5;
+        ctx.save();
+        ctx.translate(a.x, a.y + fy);
+        ctx.fillStyle = 'rgba(40, 80, 25, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(0, 11 - fy * 0.4, 9, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '24px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🍎', 0, 0);
+        ctx.restore();
+      }
+
+      function drawFish() {
+        if (fishItem.collected) return;
+        const fy = Math.sin(time * 3.5) * 4;
+        ctx.save();
+        ctx.translate(fishItem.x, fishItem.y + fy);
+        const r = 18 + Math.sin(time * 4) * 5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.font = '26px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🐟', 0, 0);
+        ctx.restore();
+      }
+
+      function drawLanternPost(l) {
+        ctx.save();
+        ctx.translate(l.x, l.y);
+        ctx.fillStyle = '#6d4b2a';
+        ctx.fillRect(-3, -24, 6, 26);
+        ctx.fillStyle = '#ffe599';
+        ctx.strokeStyle = '#6d4b2a';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, -26, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawNpc(npc) {
+        const bob = Math.sin(time * 2.5 + npc.x) * 2;
+        ctx.save();
+        ctx.translate(npc.x, npc.y);
+        ctx.fillStyle = 'rgba(40,80,25,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(0, 18, 20, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.translate(0, bob);
+        ctx.font = '34px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(npc.avatar, 0, 0);
+        ctx.restore();
+      }
+
+      function drawDog() {
+        const bob = dog.moving ? Math.abs(Math.sin(dog.bobPhase)) * -(dog.sprinting ? 7 : 5) : Math.sin(time * 2.5) * -1.2;
+        const tailWag = Math.sin(dog.tailPhase) * (dog.moving ? 0.6 : 0.25);
+
+        ctx.save();
+        ctx.translate(dog.x, dog.y);
+        ctx.fillStyle = 'rgba(40, 75, 25, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(0, 16, 20, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.scale(dog.facing, 1);
+        ctx.translate(0, bob);
+
+        // Tail
+        ctx.save();
+        ctx.translate(-16, 1);
+        ctx.rotate(-0.6 + tailWag);
+        ctx.fillStyle = '#f2b86d';
+        ctx.strokeStyle = '#a86b2d';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-10, -4, 12, 8, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Paws
+        const ps = dog.moving ? Math.sin(dog.bobPhase) * 5 : 0;
+        ctx.fillStyle = '#fff5e4';
+        ctx.strokeStyle = '#a86b2d';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-9 - ps, 13, 5, 0, Math.PI * 2);
+        ctx.arc(9 + ps, 13, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Body & Head
+        ctx.fillStyle = '#f7c57c';
+        ctx.strokeStyle = '#a86b2d';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(-2, 4, 16, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff6e8';
+        ctx.beginPath();
+        ctx.ellipse(7, 6, 7, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f7c57c';
+        ctx.beginPath();
+        ctx.arc(8, -8, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Floppy ear
+        ctx.fillStyle = '#d48d42';
+        ctx.beginPath();
+        ctx.ellipse(0, -10, 5.5, 8.5, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Muzzle, Eye, Nose
+        ctx.fillStyle = '#fff6e8';
+        ctx.beginPath();
+        ctx.ellipse(14, -4, 6.5, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#3b2615';
+        ctx.beginPath();
+        ctx.arc(13, -10, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(13.8, -10.8, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#3b2615';
+        ctx.beginPath();
+        ctx.ellipse(19.5, -5.5, 2.8, 2.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (dog.moving) {
+          ctx.fillStyle = '#ff7fa3';
+          ctx.beginPath();
+          ctx.ellipse(17, -0.5, 2.5, 3.2, 0.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawPromptBubble(inter) {
+        if (!inter || dialogueOpen) return;
+        const py = inter.y - 42 + Math.sin(time * 5) * 3;
+        ctx.save();
+        ctx.font = '800 12px Nunito, sans-serif';
+        const w = Math.max(58, ctx.measureText(inter.label).width + 20);
+        ctx.fillStyle = '#fffdf5';
+        ctx.strokeStyle = '#d9b56c';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(inter.x - w / 2, py - 14, w, 26, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#6b4714';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(inter.label, inter.x, py - 1);
+        ctx.restore();
+      }
+
+      function drawLightingAndNight() {
+        const pInfo = getPhaseInfo();
+        if (pInfo.sunset > 0.01) {
+          ctx.fillStyle = `rgba(255, 145, 70, ${pInfo.sunset * 0.42})`;
+          ctx.fillRect(cam.x, cam.y, viewW, viewH);
+        }
+        if (pInfo.night > 0.01) {
+          ctx.fillStyle = `rgba(22, 34, 68, ${pInfo.night})`;
+          ctx.fillRect(cam.x, cam.y, viewW, viewH);
+
+          // Warm lantern glows
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (const l of lanterns) {
+            const g = ctx.createRadialGradient(l.x, l.y - 26, 6, l.x, l.y - 26, 125);
+            g.addColorStop(0, `rgba(255, 220, 125, ${pInfo.night * 0.85})`);
+            g.addColorStop(1, 'rgba(255, 180, 70, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(l.x, l.y - 26, 125, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Fireflies
+          for (const ff of fireflies) {
+            if (ff.x < cam.x - 20 || ff.x > cam.x + viewW + 20 || ff.y < cam.y - 20 || ff.y > cam.y + viewH + 20) continue;
+            const pulse = 0.4 + Math.abs(Math.sin(ff.phase)) * 0.6;
+            const g = ctx.createRadialGradient(ff.x, ff.y, 0.5, ff.x, ff.y, ff.size * 5);
+            g.addColorStop(0, `rgba(235, 255, 130, ${pulse * Math.min(1, pInfo.night * 1.6)})`);
+            g.addColorStop(1, 'rgba(235, 255, 130, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(ff.x, ff.y, ff.size * 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, viewW, viewH);
+        ctx.save();
+        ctx.translate(-cam.x, -cam.y);
+
+        drawGround();
+        drawPondAndPier();
+        drawGrassAndFlowers();
+
+        // Paw prints
+        for (const pw of pawPrints) {
+          ctx.fillStyle = `rgba(95, 130, 62, ${(pw.life / pw.maxLife) * 0.35})`;
+          ctx.beginPath();
+          ctx.arc(pw.x, pw.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawFenceAndGate();
+
+        // Bark rings
+        for (const br of barkRings) {
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(br.life / br.maxLife) * 0.85})`;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(br.x, br.y, br.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Depth-sorted entities
+        const renderables = [];
+        trees.forEach(t => renderables.push({ y: t.y + 16, fn: () => drawTree(t) }));
+        lanterns.forEach(l => renderables.push({ y: l.y, fn: () => drawLanternPost(l) }));
+        bones.forEach(b => renderables.push({ y: b.y, fn: () => drawBone(b) }));
+        apples.forEach(a => renderables.push({ y: a.y, fn: () => drawApple(a) }));
+        renderables.push({ y: fishItem.y, fn: drawFish });
+        npcs.forEach(n => renderables.push({ y: n.y, fn: () => drawNpc(n) }));
+        renderables.push({ y: dog.y, fn: drawDog });
+        renderables.sort((a, b) => a.y - b.y);
+        for (const r of renderables) r.fn();
+
+        // Butterflies
+        for (const bf of butterflies) {
+          const flap = 0.25 + Math.abs(Math.sin(bf.wingPhase)) * 0.75;
+          ctx.save();
+          ctx.translate(bf.x, bf.y);
+          ctx.fillStyle = bf.c1;
+          ctx.beginPath();
+          ctx.ellipse(-6 * flap, -3, 6.2 * flap, 4.8, -0.4, 0, Math.PI * 2);
+          ctx.ellipse(6 * flap, -3, 6.2 * flap, 4.8, 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = bf.c2;
+          ctx.beginPath();
+          ctx.ellipse(-4 * flap, 4, 4.2 * flap, 3.2, 0.3, 0, Math.PI * 2);
+          ctx.ellipse(4 * flap, 4, 4.2 * flap, 3.2, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#4a3d33';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 1.7, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Particles
+        for (const p of particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(p.x, p.y);
+          ctx.fillStyle = p.color;
+          if (p.type === 'confetti') {
+            ctx.rotate(p.rot);
+            ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * alpha + 1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Floating interaction prompt above nearest object
+        drawPromptBubble(getNearestInteractable());
+
+        // Day / Night & Firefly overlay
+        drawLightingAndNight();
+
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 11. RESIZE & EVENTS
+      // ============================================================
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = stage.getBoundingClientRect();
+        viewW = Math.max(320, rect.width);
+        viewH = Math.max(240, rect.height);
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('keydown', (e) => {
+        ensureAudio();
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        keys[e.code] = true;
+        if (!e.repeat) {
+          if (e.code === 'KeyE') performInteract(false);
+          else if (e.code === 'Space') performInteract(true);
+          else if (e.code === 'KeyB') performBark();
+          else if (e.code === 'Escape' && dialogueOpen) closeDialogue();
+        }
+      });
+      window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+      // Touch controls
+      document.querySelectorAll('.dpad-btn').forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const start = (e) => { e.preventDefault(); ensureAudio(); touchDirs[dir] = true; btn.classList.add('active'); };
+        const end = (e) => { e.preventDefault(); touchDirs[dir] = false; btn.classList.remove('active'); };
+        btn.addEventListener('pointerdown', start);
+        btn.addEventListener('pointerup', end);
+        btn.addEventListener('pointercancel', end);
+        btn.addEventListener('pointerleave', end);
+      });
+
+      touchSprintBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); touchSprint = true; });
+      touchSprintBtn.addEventListener('pointerup', (e) => { e.preventDefault(); touchSprint = false; });
+      touchSprintBtn.addEventListener('pointercancel', () => { touchSprint = false; });
+      touchBarkBtn.addEventListener('click', (e) => { e.preventDefault(); performBark(); });
+      touchInteractBtn.addEventListener('click', (e) => { e.preventDefault(); performInteract(false); });
+
+      dialogueBox.addEventListener('click', () => { ensureAudio(); advanceDialogue(); });
+      timeBtn.addEventListener('click', () => { ensureAudio(); dayTime = (dayTime + 0.25) % 1; });
+      muteBtn.addEventListener('click', () => {
+        ensureAudio();
+        isMuted = !isMuted;
+        muteBtn.textContent = isMuted ? '🔇 Без звука' : '🔊 Звук';
+      });
+      restartBtn.addEventListener('click', () => { ensureAudio(); resetGame(); });
+      playAgainBtn.addEventListener('click', () => { ensureAudio(); resetGame(); });
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        resetGame();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
